@@ -80,8 +80,10 @@ export class Interaction {
       const facing = Math.max(dir, dirC);
       if (facing < -0.2 && d > 0.9) return;
       // Line of sight (walls are colliders; doors themselves are exempt)
-      if (o.kind !== 'door' && d > 0.6) {
-        const t = g.world.physics.raycast(p.x, p.z, o.x - dx / d * 0.35, o.z - dz / d * 0.35, p.y + 1.0, 0.02);
+      // (stop short of the object so its own collider does not block the ray)
+      const stop = o.kind === 'pump' || o.kind === 'wreck' || o.kind === 'barrel' || o.kind === 'gate' ? 1.1 : 0.45;
+      if (o.kind !== 'door' && d > stop + 0.1) {
+        const t = g.world.physics.raycast(p.x, p.z, o.x - dx / d * stop, o.z - dz / d * stop, p.y + 1.0, 0.02);
         if (t < 0.98) return;
       }
       const score = d * (1.6 - facing * 0.6);
