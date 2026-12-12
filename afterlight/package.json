@@ -1,0 +1,21 @@
+{
+  "name": "afterlight",
+  "version": "1.0.0",
+  "description": "AFTERLIGHT: The Last Drive - a 3D survival driving game for mobile browsers (Three.js / WebGL)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "serve": "node tools/serve.mjs",
+    "vendor": "esbuild node_modules/three/build/three.module.js --bundle --format=esm --minify --outfile=vendor/three.module.min.js && esbuild tools/addons-entry.js --bundle --format=esm --minify --external:three --outfile=vendor/three-addons.min.js",
+    "test": "node --test tests/",
+    "smoke": "node tools/smoke.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0"
+  }
+}
