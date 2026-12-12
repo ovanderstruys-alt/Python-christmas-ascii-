@@ -263,7 +263,7 @@ export class MaterialLibrary {
     // Car
     this._plain('carPaint', { color: 0x3f6d72, roughness: 0.42, metalness: 0.35, map: t.rust.map, roughnessMap: t.rust.ormMap, normalMap: t.rust.normalMap, envMapIntensity: 1.2 }, { wet: 0.4 });
     this.m.carPaint.normalScale.set(0.4, 0.4);
-    const carGlass = new THREE.MeshStandardMaterial({ color: 0x1a2025, roughness: 0.04, metalness: 0.6, transparent: true, opacity: 0.55, envMapIntensity: 1.8 });
+    const carGlass = new THREE.MeshStandardMaterial({ color: 0x0b1014, roughness: 0.05, metalness: 0.35, transparent: true, opacity: 0.84, envMapIntensity: 1.6 }); // outward-facing only: invisible from the cockpit
     carGlass.name = 'carGlass';
     patchMaterial(carGlass, {});
     this.m.carGlass = carGlass;

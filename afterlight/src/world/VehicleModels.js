@@ -69,6 +69,36 @@ export function carBodyGeometry(type) {
   return g;
 }
 
+/**
+ * Z of the outer body surface (side profile offset outward by the extrusion bevel) at height y,
+ * choosing the crossing nearest to `near` (e.g. +L for the front face, a glass line for a screen).
+ */
+export function surfaceZ(spec, y, near) {
+  const pts = spec.profile, r = 0.082;
+  const xs = [];
+  const take = (x) => xs.push(x);
+  for (let k = 0; k < pts.length; k++) {
+    const [vx, vy] = pts[k];
+    if (Math.abs(y - vy) <= r) take(vx + Math.sign(vx) * Math.sqrt(r * r - (y - vy) ** 2)); // rounded corner, outer side
+    if (k === pts.length - 1) break;
+    const [x1, y1] = pts[k + 1];
+    const dx = x1 - vx, dy = y1 - vy, len = Math.hypot(dx, dy) || 1;
+    let nx = dy / len, ny = -dx / len;
+    if (nx * ((vx + x1) / 2) + ny * ((vy + y1) / 2 - 0.9) < 0) { nx = -nx; ny = -ny; }
+    const ax = vx + nx * r, ay = vy + ny * r, by = y1 + ny * r;
+    if (ay === by || (y - ay) * (y - by) > 0) continue;
+    take(ax + (dx * (y - ay)) / dy);
+  }
+  if (!xs.length) return near;
+  // Nearest crossing, then the outermost of the crossings around it (overlapping corner arcs / offset edges)
+  let seed = xs[0];
+  for (const x of xs) if (Math.abs(x - near) < Math.abs(seed - near)) seed = x;
+  const out = Math.sign(near) || 1;
+  let best = seed;
+  for (const x of xs) if (Math.abs(x - seed) < 0.15 && (x - best) * out > 0) best = x;
+  return best;
+}
+
 /** Adds glass panels (side windows, windscreen, rear window) to a builder. */
 function addGlass(b, spec, inset = 0.0) {
   const gl = spec.glass, hw = spec.width / 2 + 0.006 - inset;
@@ -83,11 +113,14 @@ function addGlass(b, spec, inset = 0.0) {
     else b.quad(a, bb, c, d, n);
     // B-pillar strip is implied by the body colour between windows: draw a dark pillar line
   }
-  // Windscreen
-  const wf = topW - 0.02, wb = hw - 0.06;
-  b.quad([-wb, gl.belt + 0.02, gl.beltFront + 0.02], [wb, gl.belt + 0.02, gl.beltFront + 0.02], [wf, gl.roof - 0.03, gl.roofFront + 0.02], [-wf, gl.roof - 0.03, gl.roofFront + 0.02], [0, 0.6, 0.8]);
-  // Rear window
-  b.quad([wb, gl.belt + 0.02, gl.beltRear - 0.02], [-wb, gl.belt + 0.02, gl.beltRear - 0.02], [-wf, gl.roof - 0.03, gl.roofRear - 0.02], [wf, gl.roof - 0.03, gl.roofRear - 0.02], [0, 0.6, -0.8]);
+  // Windscreen and rear window sit on the outer (bevelled) body surface
+  const wf = topW - 0.06, wb = hw - 0.12;
+  const yb = gl.belt + 0.04, yt = gl.roof - 0.02;
+  const fb = surfaceZ(spec, yb, gl.beltFront) + 0.012, ft = surfaceZ(spec, yt, gl.roofFront) + 0.012;
+  b.quad([-wb, yb, fb], [wb, yb, fb], [wf, yt, ft], [-wf, yt, ft], [0, 0.6, 0.8]);
+  const yr = Math.min(yt, gl.roof - 0.08); // rear glass stops where the roof starts to curve over
+  const rb = surfaceZ(spec, yb, gl.beltRear) - 0.012, rt = surfaceZ(spec, yr, gl.roofRear) - 0.012;
+  b.quad([wb, yb, rb], [-wb, yb, rb], [-wf, yr, rt], [wf, yr, rt], [0, 0.3, -0.95]);
 }
 
 export function wheelGeometries() {
@@ -124,8 +157,8 @@ export function wreckGeometry(type, flat = false) {
   b.box(0, 0.5 - sink, L - 0.02, spec.width - 0.1, 0.2, 0.14, { tint: [0.15, 0.15, 0.15] });
   b.box(0, 0.5 - sink, -L + 0.02, spec.width - 0.1, 0.2, 0.14, { tint: [0.15, 0.15, 0.15] });
   for (const side of [-1, 1]) {
-    b.box(side * (spec.width / 2 - 0.3), 0.75 - sink, L - 0.05, 0.36, 0.14, 0.06, { tint: [0.55, 0.55, 0.5] });
-    b.box(side * (spec.width / 2 - 0.25), 0.82 - sink, -L + 0.05, 0.3, 0.14, 0.06, { tint: [0.4, 0.06, 0.05] });
+    b.box(side * (spec.width / 2 - 0.3), 0.75 - sink, surfaceZ(spec, 0.75, spec.length / 2) - 0.01, 0.36, 0.14, 0.06, { tint: [0.55, 0.55, 0.5] });
+    b.box(side * (spec.width / 2 - 0.25), 0.82 - sink, surfaceZ(spec, 0.82, -spec.length / 2) + 0.01, 0.3, 0.14, 0.06, { tint: [0.4, 0.06, 0.05] });
   }
   if (spec.bed) {
     // Open pickup bed interior
@@ -156,11 +189,11 @@ export function buildPlayerCarModel(materials) {
   // Trim: bumpers, grille, mirrors, roof rack, plates (dark plastic / metal)
   const trim = new GeoBuilder();
   const L = spec.length / 2, hw = spec.width / 2;
-  trim.box(0, 0.45, L + 0.02, spec.width - 0.05, 0.24, 0.16, { tint: [0.14, 0.14, 0.14] });
-  trim.box(0, 0.45, -L - 0.02, spec.width - 0.05, 0.24, 0.16, { tint: [0.14, 0.14, 0.14] });
-  trim.box(0, 0.68, L - 0.02, 0.9, 0.16, 0.06, { tint: [0.06, 0.06, 0.06] }); // grille
-  trim.box(0, 0.42, L + 0.11, 0.5, 0.12, 0.02, { tint: [0.85, 0.85, 0.8] }); // plate
-  trim.box(0, 0.62, -L - 0.03, 0.5, 0.12, 0.02, { tint: [0.85, 0.85, 0.8] });
+  trim.box(0, 0.45, surfaceZ(spec, 0.45, spec.length / 2) - 0.02, spec.width - 0.05, 0.24, 0.16, { tint: [0.14, 0.14, 0.14] });
+  trim.box(0, 0.45, surfaceZ(spec, 0.45, -spec.length / 2) + 0.02, spec.width - 0.05, 0.24, 0.16, { tint: [0.14, 0.14, 0.14] });
+  trim.box(0, 0.64, surfaceZ(spec, 0.64, spec.length / 2) - 0.012, 0.66, 0.1, 0.05, { tint: [0.06, 0.06, 0.06] }); // grille
+  trim.box(0, 0.42, surfaceZ(spec, 0.45, spec.length / 2) + 0.065, 0.5, 0.12, 0.02, { tint: [0.85, 0.85, 0.8] }); // plate
+  trim.box(0, 0.64, surfaceZ(spec, 0.64, -spec.length / 2) - 0.004, 0.5, 0.12, 0.02, { tint: [0.85, 0.85, 0.8] });
   for (const side of [-1, 1]) {
     trim.box(side * (hw + 0.08), 1.08, 0.82, 0.14, 0.1, 0.16, { tint: [0.12, 0.12, 0.12] }); // mirrors
     trim.box(side * (hw - 0.02), 0.55, -0.15, 0.04, 0.07, 2.2, { tint: [0.1, 0.1, 0.1] }); // side rub strip
@@ -195,15 +228,15 @@ export function buildPlayerCarModel(materials) {
     return mesh;
   };
   const lights = {
-    headL: mkLens(0.34, 0.15, -0.55, 0.76, L - 0.02, 0xfff3d8),
-    headR: mkLens(0.34, 0.15, 0.55, 0.76, L - 0.02, 0xfff3d8),
-    tailL: mkLens(0.26, 0.16, -0.62, 0.86, -L + 0.06, 0xb01810),
-    tailR: mkLens(0.26, 0.16, 0.62, 0.86, -L + 0.06, 0xb01810),
-    indFL: mkLens(0.12, 0.08, -0.82, 0.62, L - 0.03, 0xff9a1a),
-    indFR: mkLens(0.12, 0.08, 0.82, 0.62, L - 0.03, 0xff9a1a),
-    indRL: mkLens(0.1, 0.08, -0.62, 0.72, -L + 0.06, 0xff9a1a),
-    indRR: mkLens(0.1, 0.08, 0.62, 0.72, -L + 0.06, 0xff9a1a),
-    revL: mkLens(0.1, 0.06, -0.4, 0.86, -L + 0.06, 0xf0f0ff)
+    headL: mkLens(0.34, 0.12, -0.55, 0.7, surfaceZ(spec, 0.7, spec.length / 2) - 0.012, 0xfff3d8),
+    headR: mkLens(0.34, 0.12, 0.55, 0.7, surfaceZ(spec, 0.7, spec.length / 2) - 0.012, 0xfff3d8),
+    tailL: mkLens(0.26, 0.16, -0.6, 0.9, surfaceZ(spec, 0.9, -spec.length / 2) + 0.012, 0xb01810),
+    tailR: mkLens(0.26, 0.16, 0.6, 0.9, surfaceZ(spec, 0.9, -spec.length / 2) + 0.012, 0xb01810),
+    indFL: mkLens(0.12, 0.07, -0.8, 0.6, surfaceZ(spec, 0.6, spec.length / 2) - 0.012, 0xff9a1a),
+    indFR: mkLens(0.12, 0.07, 0.8, 0.6, surfaceZ(spec, 0.6, spec.length / 2) - 0.012, 0xff9a1a),
+    indRL: mkLens(0.12, 0.08, -0.62, 0.76, surfaceZ(spec, 0.76, -spec.length / 2) + 0.012, 0xff9a1a),
+    indRR: mkLens(0.12, 0.08, 0.62, 0.76, surfaceZ(spec, 0.76, -spec.length / 2) + 0.012, 0xff9a1a),
+    revL: mkLens(0.12, 0.07, -0.3, 0.9, surfaceZ(spec, 0.9, -spec.length / 2) + 0.012, 0xf0f0ff)
   };
 
   // Wheels with pivots: steer pivot > spin mesh
@@ -228,6 +261,7 @@ export function buildPlayerCarModel(materials) {
   const cabin = new GeoBuilder();
   const gl = spec.glass;
   cabin.box(0, 0.86, gl.beltFront - 0.22, spec.width - 0.3, 0.2, 0.5, { tint: [1.5, 1.42, 1.32] }); // dash
+  cabin.box(0, gl.belt, gl.beltFront - 0.12, spec.width - 0.3, 0.14, 0.32, { tint: [1.2, 1.15, 1.08] }); // dash top / cowl up to the windscreen base
   cabin.box(-0.38, 0.99, gl.beltFront - 0.36, 0.46, 0.08, 0.2, { tint: [0.8, 0.8, 0.8] }); // binnacle
   for (const side of [-1, 1]) {
     cabin.box(side * 0.38, 0.55, -0.35, 0.52, 0.14, 0.55, { tint: [3.4, 2.9, 2.4] }); // seat base
