@@ -227,16 +227,16 @@ export function buildPlayerCarModel(materials) {
   // Cockpit (seen in the interior camera): dashboard, steering wheel, seats, pillars, roof liner.
   const cabin = new GeoBuilder();
   const gl = spec.glass;
-  cabin.box(0, 0.9, gl.beltFront - 0.25, spec.width - 0.3, 0.22, 0.55, { tint: [0.18, 0.17, 0.16] }); // dash
-  cabin.box(-0.38, 1.04, gl.beltFront - 0.38, 0.5, 0.1, 0.24, { tint: [0.1, 0.1, 0.1] }); // binnacle
+  cabin.box(0, 0.86, gl.beltFront - 0.22, spec.width - 0.3, 0.2, 0.5, { tint: [1.5, 1.42, 1.32] }); // dash
+  cabin.box(-0.38, 0.99, gl.beltFront - 0.36, 0.46, 0.08, 0.2, { tint: [0.8, 0.8, 0.8] }); // binnacle
   for (const side of [-1, 1]) {
-    cabin.box(side * 0.38, 0.55, -0.35, 0.52, 0.14, 0.55, { tint: [0.28, 0.25, 0.22] }); // seat base
-    cabin.box(side * 0.38, 0.9, -0.62, 0.5, 0.65, 0.12, { tint: [0.28, 0.25, 0.22], rotY: 0 }); // seat back
-    cabin.box(side * (hw - 0.08), 0.75, 0.1, 0.06, 0.4, 1.6, { tint: [0.22, 0.2, 0.19] }); // door card
+    cabin.box(side * 0.38, 0.55, -0.35, 0.52, 0.14, 0.55, { tint: [3.4, 2.9, 2.4] }); // seat base
+    cabin.box(side * 0.38, 0.9, -0.62, 0.5, 0.65, 0.12, { tint: [3.4, 2.9, 2.4], rotY: 0 }); // seat back
+    cabin.box(side * (hw - 0.08), 0.75, 0.1, 0.06, 0.4, 1.6, { tint: [2.4, 2.25, 2.1] }); // door card
   }
-  cabin.box(0, 0.55, -1.4, spec.width - 0.3, 0.14, 0.6, { tint: [0.28, 0.25, 0.22] }); // rear bench
-  cabin.box(0, 0.78, -1.62, spec.width - 0.3, 0.5, 0.1, { tint: [0.28, 0.25, 0.22] });
-  cabin.flat(-hw + 0.15, gl.roofRear, hw - 0.15, gl.roofFront, gl.roof - 0.08, { down: true, tint: [0.35, 0.33, 0.3] }); // roof liner
+  cabin.box(0, 0.55, -1.4, spec.width - 0.3, 0.14, 0.6, { tint: [3.4, 2.9, 2.4] }); // rear bench
+  cabin.box(0, 0.78, -1.62, spec.width - 0.3, 0.5, 0.1, { tint: [3.4, 2.9, 2.4] });
+  cabin.flat(-hw + 0.15, gl.roofRear, hw - 0.15, gl.roofFront, gl.roof - 0.08, { down: true, tint: [6.5, 6.2, 5.6] }); // roof liner
   const cabinMesh = new THREE.Mesh(cabin.build(), materials.get('carInterior'));
   cabinMesh.name = 'cabin';
   root.add(cabinMesh);

@@ -359,6 +359,7 @@ export class World {
   restoreState(state, runSeed) {
     this.state = { ...this.freshState(), ...(state || {}) };
     this.runSeed = runSeed;
+    for (const it of this.interiors) it.pickupsBuilt = false;
     for (const it of this.interiors) for (const p of it.pickups) { if (p.mesh) { p.mesh.parent?.remove(p.mesh); p.mesh = null; } p.taken = false; p.item = null; }
     for (const o of this.interactables) {
       if (o.kind === 'note' && o.mesh) { o.mesh.parent?.remove(o.mesh); o.mesh = null; }

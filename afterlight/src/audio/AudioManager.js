@@ -51,10 +51,19 @@ export class AudioManager {
     const s = this.settings;
     const t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(s.get('masterVolume'), t, 0.05);
-    this.sfx.gain.setTargetAtTime(s.get('sfxVolume'), t, 0.05);
+    this.sfx.gain.setTargetAtTime(this.ducked ? 0 : s.get('sfxVolume'), t, 0.05);
     this.ui.gain.setTargetAtTime(s.get('sfxVolume') * 0.8, t, 0.05);
-    this.amb.gain.setTargetAtTime(s.get('ambienceVolume'), t, 0.05);
+    this.amb.gain.setTargetAtTime((this.ducked ? 0.35 : 1) * s.get('ambienceVolume'), t, 0.05);
     this.music.gain.setTargetAtTime(s.get('musicVolume') * 0.5, t, 0.05);
+  }
+
+  /** Fade the world (sfx + ambience) down while menus are open; UI and music stay audible. */
+  duck(on) {
+    if (!this.ctx || this.ducked === on) return;
+    this.ducked = on;
+    const t = this.ctx.currentTime, s = this.settings;
+    this.sfx.gain.setTargetAtTime(on ? 0 : s.get('sfxVolume'), t, 0.12);
+    this.amb.gain.setTargetAtTime((on ? 0.35 : 1) * s.get('ambienceVolume'), t, 0.2);
   }
 
   suspend() { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); }

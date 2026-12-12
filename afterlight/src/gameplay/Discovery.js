@@ -64,9 +64,9 @@ export class Discovery {
   }
 
   get progress() {
-    let n = 0;
-    for (const p of this.game.world.city.pois) if (this.visited.has(p.id)) n++;
-    return { visited: n, total: this.game.world.city.pois.length };
+    let n = 0, total = 0;
+    for (const p of this.game.world.city.pois) { if (p.id === 'start') continue; total++; if (this.visited.has(p.id)) n++; }
+    return { visited: n, total };
   }
 
   serialize() {

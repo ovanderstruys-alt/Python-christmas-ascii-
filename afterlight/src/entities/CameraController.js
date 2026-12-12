@@ -89,10 +89,10 @@ export class CameraController {
     if (this.carMode === 'cockpit') {
       car.seatPoint(cam.position);
       _q.copy(p.quat);
-      _e.set(this.orbitPitch * 0.8 - 0.06, this.orbitYaw + Math.PI, 0, 'YXZ');
+      _e.set(this.orbitPitch * 0.8 - 0.1, this.orbitYaw + Math.PI, 0, 'YXZ');
       cam.quaternion.copy(_q).multiply(new THREE.Quaternion().setFromEuler(_e));
       cam.near = 0.05;
-      cam.fov = damp(cam.fov, 70 + Math.min(10, kmh * 0.05), 3, dt);
+      cam.fov = damp(cam.fov, 74 + Math.min(10, kmh * 0.05), 3, dt);
       cam.updateProjectionMatrix();
       this.heading = wrapAngle(Math.PI - yaw - this.orbitYaw);
       this.initialized = true;
@@ -101,8 +101,8 @@ export class CameraController {
     cam.near = 0.1;
     // Chase: orbit around the car, behind its heading
     const camYaw = yaw + this.orbitYaw + Math.PI; // direction from car to camera
-    const dist = 5.4 + Math.min(2.2, kmh * 0.018);
-    const height = 1.75 + this.orbitPitch * 3.2;
+    const dist = 6.0 + Math.min(2.4, kmh * 0.02);
+    const height = 2.05 + this.orbitPitch * 3.2;
     _t.copy(p.pos); _t.y += 1.05;
     const desired = _d.set(_t.x + Math.sin(camYaw) * dist, _t.y + height, _t.z + Math.cos(camYaw) * dist);
     this.collide(_t, desired, 0.3);
@@ -148,8 +148,8 @@ export class CameraController {
       _t.set(pl.pos.x, pl.pos.y + 1.55 - crouch, pl.pos.z);
       // Over-the-shoulder offset to the right of the view direction
       const right = _look.set(Math.cos(h), 0, Math.sin(h));
-      _t.addScaledVector(right, 0.42);
-      const dist = 3.1;
+      _t.addScaledVector(right, 0.36);
+      const dist = 3.6;
       const desired = new THREE.Vector3(_t.x - dir.x * dist, _t.y - dir.y * dist + 0.15, _t.z - dir.z * dist);
       const from = new THREE.Vector3(pl.pos.x, _t.y, pl.pos.z);
       this.collide(from, desired, 0.22);

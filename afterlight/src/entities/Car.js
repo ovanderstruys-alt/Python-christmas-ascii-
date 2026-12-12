@@ -288,7 +288,7 @@ export class Car {
 
   /** Driver head position for the cockpit camera. */
   seatPoint(out = new THREE.Vector3()) {
-    return out.set(-0.38, 0.62, -0.28).applyQuaternion(this.physics.quat).add(this.physics.pos);
+    return out.set(-0.38, 0.66, -0.12).applyQuaternion(this.physics.quat).add(this.physics.pos);
   }
 }
 
