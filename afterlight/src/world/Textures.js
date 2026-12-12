@@ -490,9 +490,20 @@ function facadePlaster(S, rng) {
   const p = new Painter(S, S, { color: '#d9d3c7', height: 0.52, rough: 0.92 });
   const N = noiseTables();
   // Exposed brick where plaster fell off
-  for (let k = 0; k < 6; k++) {
-    const x = rng.next(), y = rng.next(), r = rng.range(0.03, 0.08);
-    p.wrapped((ox, oy) => p.ellipse(x + ox, y + oy, r * 1.4, r, { c: '#8a5a45', h: 0.35 }));
+  for (let k = 0; k < 4; k++) {
+    const x = rng.next(), y = rng.next(), r = rng.range(0.025, 0.06);
+    const n = 11, pts = [], lip = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, rr = r * rng.range(0.55, 1.25);
+      pts.push([Math.cos(a) * rr * 1.5, Math.sin(a) * rr]);
+      lip.push([Math.cos(a) * (rr * 1.5 + 0.004), Math.sin(a) * (rr + 0.004)]);
+    }
+    p.wrapped((ox, oy) => {
+      p.poly(lip.map(([a, b]) => [x + ox + a, y + oy + b]), { c: '#b5ab9b', h: 0.62 });
+      p.poly(pts.map(([a, b]) => [x + ox + a, y + oy + b]), { c: '#7d5444', h: 0.32 });
+      // brick courses inside the patch
+      for (let j = -3; j <= 3; j++) p.rect(x + ox - r * 1.1, y + oy + j * r * 0.28, r * 2.2, 0.0025, { c: '#9b8f80', h: 0.3 });
+    });
   }
   const cw = 1 / 4, rh = 1 / 4;
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
@@ -675,6 +686,64 @@ function leaves(S, rng) {
   return p.finish(2.5);
 }
 
+// Leaf-cluster card with transparent background (broadleaf canopies and bushes).
+function foliage(S, rng) {
+  const c = makeCanvas(S, S), ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, S, S);
+  // twigs
+  ctx.strokeStyle = '#3d3326'; ctx.lineWidth = Math.max(1, S / 180);
+  for (let k = 0; k < 7; k++) {
+    const a = rng.range(0, Math.PI * 2);
+    ctx.beginPath(); ctx.moveTo(S / 2, S / 2);
+    ctx.lineTo(S / 2 + Math.cos(a) * S * 0.38, S / 2 + Math.sin(a) * S * 0.38); ctx.stroke();
+  }
+  const cols = ['#4a6a2a', '#3b5a22', '#5a7c32', '#2f4a1c', '#68893a', '#43622a', '#7a9442'];
+  for (let i = 0; i < 520; i++) {
+    const a = rng.range(0, Math.PI * 2);
+    const d = Math.pow(rng.next(), 0.6) * 0.44;
+    const x = 0.5 + Math.cos(a) * d, y = 0.5 + Math.sin(a) * d;
+    const r = rng.range(0.018, 0.034) * S;
+    const shade = 1 - d * 0.6;
+    ctx.save();
+    ctx.translate(x * S, y * S);
+    ctx.rotate(a + rng.range(-0.6, 0.6));
+    ctx.fillStyle = rng.pick(cols);
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.5, r * 0.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // midrib highlight
+    ctx.strokeStyle = `rgba(200,220,150,${0.18 * shade})`; ctx.lineWidth = Math.max(0.5, r * 0.12);
+    ctx.beginPath(); ctx.moveTo(-r * 1.3, 0); ctx.lineTo(r * 1.3, 0); ctx.stroke();
+    ctx.restore();
+  }
+  return { map: tex(c, true, { repeat: false }) };
+}
+
+// Fir branch card: stem with dense needles, for pine trees.
+function needles(S, rng) {
+  const c = makeCanvas(S, S), ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, S, S);
+  const cols = ['#24391c', '#2d4522', '#1d3016', '#34502a', '#3d5a2c'];
+  // main stem from bottom-centre (attachment) to top
+  for (let b = 0; b < 3; b++) {
+    const x0 = S * (0.5 + (b - 1) * 0.18), len = S * (b === 1 ? 0.95 : 0.7);
+    ctx.strokeStyle = '#3a2e22'; ctx.lineWidth = Math.max(1, S / 120);
+    ctx.beginPath(); ctx.moveTo(S * 0.5, S); ctx.lineTo(x0, S - len); ctx.stroke();
+    for (let i = 0; i < 260; i++) {
+      const t = rng.next();
+      const px = S * 0.5 + (x0 - S * 0.5) * t, py = S - len * t;
+      const w = (1 - t * 0.7) * S * 0.16;
+      const side = rng.next() < 0.5 ? -1 : 1;
+      ctx.strokeStyle = rng.pick(cols);
+      ctx.lineWidth = Math.max(1, S / 200);
+      ctx.beginPath(); ctx.moveTo(px, py);
+      ctx.lineTo(px + side * w * rng.range(0.4, 1), py - w * rng.range(0.2, 0.6)); ctx.stroke();
+    }
+  }
+  return { map: tex(c, true, { repeat: false }) };
+}
+
 function ivy(S, rng) {
   // Transparent background, leaves thin out toward the top so panels end organically.
   const c = makeCanvas(S, S), ctx = c.getContext('2d');
@@ -836,6 +905,8 @@ export function generateTextures(size, anisotropy, onProgress = () => {}) {
     ['bark', () => bark(Math.max(128, s2 / 2), rng.fork('bark'))],
     ['leaves', () => leaves(s2, rng.fork('leaves'))],
     ['ivy', () => ivy(s2, rng.fork('ivy'))],
+    ['foliage', () => foliage(s2, rng.fork('foliage'))],
+    ['needles', () => needles(Math.max(128, s2 / 2), rng.fork('needles'))],
     ['water', () => waterNormal(s2)],
     ['dot', () => ({ map: softDot(64) })],
     ['pool', () => ({ map: lightPool(128) })],

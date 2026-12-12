@@ -1,0 +1,11 @@
+{
+  "name": "AFTERLIGHT: The Last Drive",
+  "short_name": "AFTERLIGHT",
+  "description": "3D survival driving game in an abandoned city.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0d0e",
+  "theme_color": "#0b0d0e",
+  "icons": []
+}

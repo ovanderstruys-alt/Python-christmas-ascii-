@@ -221,6 +221,12 @@ export class MaterialLibrary {
     this._pbr('bark', 'bark', { vertexColors: true }, { wind: 'tree' });
     this._pbr('leaves', 'leaves', { vertexColors: true, roughness: 1, metalness: 0 , normalScaleValue: 0.8}, { wind: 'tree', wet: 0.3 });
     this.m.leaves.metalnessMap = null; this.m.leaves.metalness = 0;
+    for (const [name, texName] of [['foliage', 'foliage'], ['needles', 'needles']]) {
+      const f = new THREE.MeshStandardMaterial({ map: t[texName].map, alphaTest: 0.5, vertexColors: true, roughness: 0.82, metalness: 0, side: THREE.FrontSide });
+      f.name = name;
+      patchMaterial(f, { wind: 'tree', wet: 0.3 });
+      this.m[name] = f;
+    }
     const grass = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
     grass.name = 'grassBlades';
     patchMaterial(grass, { wind: 'grass' });
@@ -307,6 +313,21 @@ export class MaterialLibrary {
       if (color !== null) m.color = new THREE.Color(color);
       m.onBeforeCompile = base.onBeforeCompile;
       m.customProgramCacheKey = base.customProgramCacheKey;
+      this.m[key] = m;
+    }
+    return this.m[key];
+  }
+
+  /** Clone of a material with changed parameters, keeping the shared shader patch. */
+  variant(name, suffix, params) {
+    const key = `${name}#${suffix}`;
+    if (!this.m[key]) {
+      const base = this.get(name);
+      const m = base.clone();
+      Object.assign(m, params);
+      m.onBeforeCompile = base.onBeforeCompile;
+      m.customProgramCacheKey = base.customProgramCacheKey;
+      m.name = key;
       this.m[key] = m;
     }
     return this.m[key];

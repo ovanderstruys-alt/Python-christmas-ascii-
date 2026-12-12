@@ -50,6 +50,27 @@ export class CityBuilder {
     for (const [mat, g] of Object.entries(parts)) set.get(alias[mat] || mat).add(g, m);
   }
 
+  /** Same as build() but yields to the browser between steps so the loading screen stays responsive. */
+  async buildAsync(progress = () => {}) {
+    const yieldFrame = () => new Promise((r) => setTimeout(r, 0));
+    this.buildRoads(); this.buildBlocks();
+    progress(0.1); await yieldFrame();
+    const list = this.city.buildings;
+    for (let k = 0; k < list.length; k++) {
+      this.buildBuilding(list[k]);
+      if (k % 60 === 59) { progress(0.1 + 0.55 * (k / list.length)); await yieldFrame(); }
+    }
+    this.buildProps(); this.buildStreetLights(); this.buildPuddles(); this.buildBarricades(); this.buildGasStation();
+    progress(0.7); await yieldFrame();
+    this.interiors = [];
+    let k = 0;
+    for (const b of list) if (b.enterable) { this.interiors.push(buildInterior(this, b)); if (++k % 12 === 0) { progress(0.7 + 0.2 * (k / 50)); await yieldFrame(); } }
+    progress(0.92); await yieldFrame();
+    this.finish();
+    progress(1);
+    return this.chunks;
+  }
+
   build() {
     this.buildRoads();
     this.buildBlocks();

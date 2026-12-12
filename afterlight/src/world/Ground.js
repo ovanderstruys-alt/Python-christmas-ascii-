@@ -42,7 +42,7 @@ export class Ground {
   sample(x, z, out = null) {
     const b = this.city.bridge;
     // Bridge deck
-    if (b && Math.abs(x) <= b.width / 2 + 0.6 && z <= b.z0 + 2 && z >= b.z1 - 2) {
+    if (b && Math.abs(x) <= b.width / 2 + 0.3 && z <= b.z0 + 2 && z >= b.z1 - 2) {
       const t = clamp((b.z0 - z) / (b.z0 - b.z1), 0, 1);
       if (out) out.surface = SURF.ASPHALT;
       return b.rise * Math.sin(Math.PI * t) + 0.02;
