@@ -238,6 +238,13 @@ export function buildInterior(cb, b) {
     const hx = alongU ? hu : hv, hz = alongU ? hv : hu;
     physics.addRect(x - hx, z - hz, x + hx, z + hz, -1, base + h, { type: 'furniture' });
   };
+  /** A collider between two heights above the floor (platforms you can walk under and stand on). */
+  const platformAt = (u, v, hu, hv, y0, y1, type = 'loft') => {
+    const [x, z] = toWorld(u, v);
+    const alongU = Math.abs(uDir[0]) > 0.5;
+    const hx = alongU ? hu : hv, hz = alongU ? hv : hu;
+    physics.addRect(x - hx, z - hz, x + hx, z + hz, base + y0, base + y1, { type });
+  };
   // Object yaw: rot 0 = facing the door (toward -v), PI = facing back wall, +-PI/2 sideways
   const yawOf = (rot) => faceDoorYaw + rot;
   const box = (mat, u, v, y, su, sy, sv, rot = 0, tint = [1, 1, 1], uv = 1) => {
@@ -423,13 +430,61 @@ export function buildInterior(cb, b) {
   const guaranteedFor = (t) => ({
     gasShop: [['counter', ['siphon_hose']], ['fridge', ['water_bottle']], ['crate', [{ id: 'jerry_can', fuel: 0 }]]],
     garage: [['toolbox', ['repair_kit', 'scrap_metal']], ['locker', ['duct_tape']], ['toolbox', ['tyre_kit']], ['crate', [{ id: 'jerry_can', fuel: 3 }]]],
-    hardware: [['crate', ['bolt_cutters']], ['toolbox', ['duct_tape', 'scrap_metal']], ['crate', ['crowbar']]],
+    hardware: [['toolbox', ['duct_tape', 'scrap_metal']], ['crate', ['crowbar']]], // the bolt cutters are up in the loft
     market: [['fridge', ['water_bottle', 'water_bottle']], ['fridge', ['soda']], ['crate', ['canned_beans', 'canned_beans']], ['counter', ['energy_bar']]],
     pharmacy: [['medicine', ['medkit', 'antibiotics']], ['medicine', ['purification_tablets']]],
     hospital: [['medicine', ['medkit']], ['cabinet', ['bandage', 'bandage']]],
     police: [['locker', ['crowbar', 'flashlight']], ['locker', ['batteries']], ['locker', ['mre']]],
     radio: [['desk', ['batteries']]]
   }[t] || []);
+
+  // Harlow Hardware: a storage loft along the back wall. Its ladder has collapsed, so the only way up
+  // is the crate stack the last scavengers left: jump from crate to crate and climb onto the deck.
+  if (type === 'hardware') {
+    const LOFT = 2.75;
+    const uL = Math.max(4, W * 0.5), u1 = W - 0.05, v0 = D - 3.0, v1 = D - 0.02;
+    occupy(uL - 0.2, v0 - 0.4, W, D);
+    // Deck, edge beam, posts and a railing along most of the front edge
+    box('darkMetal', (uL + u1) / 2, (v0 + v1) / 2, LOFT - 0.09, u1 - uL, 0.14, v1 - v0, 0, [0.5, 0.5, 0.52]);
+    box('wood', (uL + u1) / 2, (v0 + v1) / 2, LOFT - 0.01, u1 - uL - 0.04, 0.03, v1 - v0 - 0.04, 0, [0.82, 0.72, 0.56]);
+    box('paintedMetal', (uL + u1) / 2, v0 + 0.06, LOFT - 0.2, u1 - uL, 0.22, 0.12, 0, [0.85, 0.62, 0.12]);
+    for (const pu of [uL + 0.08, (uL + u1) / 2, u1 - 0.1]) {
+      box('paintedMetal', pu, v0 + 0.08, (LOFT - 0.2) / 2, 0.12, LOFT - 0.2, 0.12, 0, [0.85, 0.62, 0.12]);
+      colliderAt(pu, v0 + 0.08, 0.07, 0.07, LOFT - 0.2);
+    }
+    const railU0 = uL + 1.7;
+    box('paintedMetal', (railU0 + u1) / 2, v0 + 0.05, LOFT + 1.0, u1 - railU0, 0.05, 0.05, 0, [0.85, 0.62, 0.12]);
+    box('paintedMetal', (railU0 + u1) / 2, v0 + 0.05, LOFT + 0.5, u1 - railU0, 0.04, 0.04, 0, [0.85, 0.62, 0.12]);
+    for (let pu = railU0; pu <= u1; pu += 1.5) box('paintedMetal', pu, v0 + 0.05, LOFT + 0.5, 0.05, 1.0, 0.05, 0, [0.85, 0.62, 0.12]);
+    platformAt((railU0 + u1) / 2, v0 + 0.05, (u1 - railU0) / 2, 0.05, LOFT, LOFT + 1.05, 'rail');
+    platformAt((uL + u1) / 2, (v0 + v1) / 2, (u1 - uL) / 2, (v1 - v0) / 2, LOFT - 0.16, LOFT);
+    // The fallen ladder, lying on the floor below the loft edge
+    for (const s of [-0.22, 0.22]) box('darkMetal', uL - 1.0 + s, v0 - 1.0, 0.04, 0.06, 0.05, 3.0, 0.5, [0.6, 0.6, 0.62]);
+    for (let r = 0; r < 9; r++) box('darkMetal', uL - 1.0 - 0.65 + r * 0.16, v0 - 2.3 + r * 0.32, 0.05, 0.46, 0.03, 0.04, 0.5, [0.55, 0.55, 0.58]);
+    // Crate stack: 0.85 m, then 1.7 m against the loft edge
+    const CR = 0.85;
+    const crate = (u, v, n) => {
+      for (let i = 0; i < n; i++) {
+        box('wood', u, v, i * CR + CR / 2, 1.08, CR - 0.03, 1.08, (i % 2) * 0.12, [0.84, 0.7, 0.5]);
+        box('wood', u, v, i * CR + CR / 2, 1.1, 0.08, 1.1, (i % 2) * 0.12, [0.56, 0.45, 0.32]);
+      }
+      colliderAt(u, v, 0.55, 0.55, n * CR);
+    };
+    crate(uL - 0.6, D - 1.5, 2);
+    crate(uL - 1.8, D - 1.5, 1);
+    occupy(uL - 2.5, D - 2.2, uL, D - 0.8);
+    // Up top: the bolt cutter crate, more stock, and a loose pickup
+    addContainer('crate', W - 1.3, D - 0.6, 0, { y: LOFT, guaranteed: ['bolt_cutters'], force: true, noCollider: true });
+    platformAt(W - 1.3, D - 0.6, 0.5, 0.375, LOFT, LOFT + 0.7, 'furniture');
+    for (const [cu, cv] of [[uL + 1.0, D - 0.7], [uL + 2.3, D - 0.65]]) {
+      box('wood', cu, cv, LOFT + 0.4, 0.8, 0.8, 0.8, 0.2, [0.8, 0.66, 0.48]);
+      platformAt(cu, cv, 0.42, 0.42, LOFT, LOFT + 0.8, 'furniture');
+    }
+    addPickup(Math.max(1.5, uDoor - 2.5), 2.2, 0.02); // floor spot near the entrance (the stock card note goes here)
+    addPickup(uL + 1.6, D - 1.9, LOFT + 0.02);
+    // Route points (world space): approach, first crate, top crate, loft deck, bolt cutter crate
+    interior.loft = { top: base + LOFT, route: [toWorld(uL - 3.4, D - 1.5), toWorld(uL - 1.8, D - 1.5), toWorld(uL - 0.6, D - 1.5), toWorld(uL + 0.9, D - 1.5), toWorld(W - 1.3, D - 1.3)] };
+  }
 
   // Type-specific layouts
   const guaranteed = guaranteedFor(type);

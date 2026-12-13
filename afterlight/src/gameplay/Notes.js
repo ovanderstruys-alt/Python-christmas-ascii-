@@ -72,6 +72,26 @@ Don't drink from the river. Don't drink from puddles. People got sick fast.`,
 On the back, in pencil: "the park on Founders St has apple trees, still fruiting. the church on the east side has rain barrels."`,
     reveals: ['park', 'church']
   },
+  note_hardware: {
+    title: 'Stock card, taped to the register',
+    text: `BOLT CUTTERS 24" — qty 3 — moved up to the storage loft with the rest of the good stock.
+
+Loft ladder came down on Tuesday, nobody's fixed it. Stack crates by the back if you need to get up there and DON'T stand on the shelving.
+
+Back soon. — H.`,
+    reveals: []
+  },
+  note_caches: {
+    title: 'Scavenger\'s note, on the pallets',
+    text: `Rules for the crew, since some of you keep forgetting:
+
+1. Good stuff goes UP. Container roofs, scaffolds, anywhere the looters won't bother climbing. Fuel, meds, engine parts.
+2. Tie a red rag to a pole on top so we can find our own stashes again.
+3. Stack crates so you can climb, then jump. Don't jump down from the high scaffold, Marco broke his ankle doing that.
+
+I've marked the nearest ones on your map. If you're not crew: take what you need and leave the rest.`,
+    reveals: []
+  },
   note_diner: {
     title: 'Order pad',
     text: `Table 6 — two coffees, never picked up.

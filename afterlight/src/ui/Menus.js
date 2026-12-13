@@ -37,19 +37,24 @@ export const HELP_HTML = `
 <div class="hint-list">Get your old car running, gather fuel and supplies, and find a way across the river to the convoy waiting on <b>Route 9 North</b>. Follow the <b>objective</b> panel and the amber marker on the compass and minimap.</div>
 <div class="section-t">Touch</div>
 <div class="hint-list">
-<b>On foot:</b> drag in the lower-left to walk (push past the edge or hold <b>Run</b> to sprint). Drag anywhere else to look. <b>Use</b> interacts with whatever is highlighted. <b>Drive</b> appears next to your car.<br>
+<b>On foot:</b> drag in the lower-left to walk (push past the edge or hold <b>Run</b> to sprint). Drag anywhere else to look. <b>Jump</b> hops over low obstacles; jump at a ledge to grab it and climb up. <b>Use</b> interacts with whatever is highlighted. <b>Drive</b> appears next to your car.<br>
 <b>Driving:</b> turn the wheel (or switch to buttons in Settings), hold <b>Gas</b> / <b>Brake</b>. Hold Brake when stopped to reverse. <b>Handbrake</b> for tight turns. Indicators, hazards, lights, horn and camera are on screen.<br>
 Tap the <b>minimap</b> for the full map. The backpack button opens your inventory.
 </div>
 <div class="section-t">Keyboard</div>
 <div class="hint-list">
-<kbd>W A S D</kbd> move / drive · <kbd>Shift</kbd> run · <kbd>Space</kbd> handbrake · <kbd>E</kbd> interact · <kbd>F</kbd> enter / exit car · <kbd>Tab</kbd> inventory · <kbd>M</kbd> map · <kbd>C</kbd> camera · <kbd>L</kbd> headlights · <kbd>Z</kbd>/<kbd>X</kbd> indicators · <kbd>V</kbd> hazards · <kbd>H</kbd> horn · <kbd>T</kbd> flashlight · <kbd>R</kbd> flip car · <kbd>Esc</kbd> pause. Drag the mouse to look. Gamepads work too.
+<kbd>W A S D</kbd> move / drive · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump (on foot) / handbrake (driving) · <kbd>E</kbd> interact · <kbd>F</kbd> enter / exit car · <kbd>Tab</kbd> inventory · <kbd>M</kbd> map · <kbd>C</kbd> camera · <kbd>L</kbd> headlights · <kbd>Z</kbd>/<kbd>X</kbd> indicators · <kbd>V</kbd> hazards · <kbd>H</kbd> horn · <kbd>T</kbd> flashlight · <kbd>R</kbd> flip car · <kbd>Esc</kbd> pause. Drag the mouse to look. Gamepads work too.
 </div>
 <div class="section-t">Survival</div>
 <div class="hint-list">
 Hunger and thirst drain over time (faster when running). At zero they hurt you. Rainwater and wild apples can make you <b>sick</b>: purify water with tablets, cure sickness with antibiotics. Crashes injure you and can cause <b>bleeding</b>. Bandage it.<br>
 The car burns fuel faster at high revs. A damaged engine misfires and loses power; repair kits fix it. Siphon fuel from wrecks with a hose and a jerry can, or crank the pumps at the gas station.<br>
 Your backpack has limited slots and weight. Store extras in the <b>trunk</b>. Sleep on beds or sofas to pass the night. The game autosaves every minute.
+</div>
+<div class="section-t">Climbing</div>
+<div class="hint-list">
+Jumping costs a little stamina. You can stand on crates, cars, dumpsters and containers, and grab any ledge up to about chest height mid-jump. Concrete road barriers stop cars, not people: vault them.<br>
+Scavengers hid <b>supply caches</b> up high and marked them with <b>red rags on poles</b>. Climb the crate stacks to reach them. Wide gaps need a running jump. Drops higher than about 3.5 m will hurt you.
 </div>`;
 
 export class Menus {

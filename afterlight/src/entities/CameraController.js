@@ -55,7 +55,7 @@ export class CameraController {
   /** Clamp a camera position so it does not pass through buildings or below the ground. */
   collide(from, to, radius = 0.25) {
     const P = this.game.world.physics;
-    const t = P.raycast(from.x, from.z, to.x, to.z, (from.y + to.y) * 0.5, radius);
+    const t = P.raycast(from.x, from.z, to.x, to.z, (from.y + to.y) * 0.5, radius, !this.game.inCar);
     if (t < 1) to.lerpVectors(from, to, Math.max(0.08, t - 0.04));
     const gh = this.game.world.ground.height(to.x, to.z) + 0.3;
     if (to.y < gh) to.y = gh;
@@ -131,12 +131,19 @@ export class CameraController {
     cam.near = 0.06;
     const h = this.heading, pt = this.pitch;
     const dir = _d.set(Math.sin(h) * Math.cos(pt), Math.sin(pt), -Math.cos(h) * Math.cos(pt));
+    // Vertical follow: tight on the ground, softer through jumps and climbs so the view does not jerk
+    if (!this.footInit) { this.footY = pl.pos.y; this.footInit = true; }
+    const vk = pl.airborne || pl.climbing ? 9 : 20;
+    this.footY = damp(this.footY, pl.pos.y, vk, dt);
+    if (Math.abs(this.footY - pl.pos.y) > 3) this.footY = pl.pos.y;
+    const footY = this.footY - pl.landDip;
     if (this.footMode === 'first') {
-      this.bob += pl.speed * dt * (pl.running ? 1.35 : 1.0) * 2.6;
-      const bobY = Math.sin(this.bob * 2) * 0.035 * Math.min(1, pl.speed / 2);
-      const bobX = Math.cos(this.bob) * 0.025 * Math.min(1, pl.speed / 2);
+      // One dip per footstep (the gait phase advances by PI per step), sideways sway once per stride
+      const amp = Math.min(1, pl.speed / 2) * (pl.airborne ? 0 : 1);
+      const bobY = -Math.abs(Math.sin(pl.phase)) * (pl.running ? 0.05 : 0.032) * amp;
+      const bobX = Math.sin(pl.phase) * 0.022 * amp;
       const crouch = pl.action && pl.action.type === 'search' ? 0.55 : 0;
-      cam.position.set(pl.pos.x + Math.cos(h) * bobX, pl.pos.y + 1.64 + bobY - crouch, pl.pos.z + Math.sin(h) * bobX);
+      cam.position.set(pl.pos.x + Math.cos(h) * bobX, footY + 1.64 + bobY - crouch, pl.pos.z + Math.sin(h) * bobX);
       cam.position.addScaledVector(_look.set(Math.sin(h), 0, -Math.cos(h)), 0.12);
       _t.copy(cam.position).add(dir);
       cam.lookAt(_t);
@@ -145,7 +152,7 @@ export class CameraController {
     } else {
       pl.visible = true;
       const crouch = pl.action && pl.action.type === 'search' ? 0.35 : 0;
-      _t.set(pl.pos.x, pl.pos.y + 1.55 - crouch, pl.pos.z);
+      _t.set(pl.pos.x, footY + 1.55 - crouch, pl.pos.z);
       // Over-the-shoulder offset to the right of the view direction
       const right = _look.set(Math.cos(h), 0, Math.sin(h));
       _t.addScaledVector(right, 0.36);
@@ -183,6 +190,7 @@ export class CameraController {
   /** Reset when switching between car and foot so the camera starts behind the subject. */
   snap(heading) {
     if (heading !== undefined) this.heading = heading;
+    this.footInit = false;
     this.orbitYaw = 0; this.orbitPitch = 0;
     this.initialized = false;
   }

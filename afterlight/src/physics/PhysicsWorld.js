@@ -206,12 +206,13 @@ export class PhysicsWorld {
     }
   }
 
-  /** 2D segment cast at height y; returns the hit fraction in [0,1] (1 = no hit). */
-  raycast(x0, z0, x1, z1, y, radius = 0) {
+  /** 2D segment cast at height y; returns the hit fraction in [0,1] (1 = no hit). onFoot skips vehicle-only blockers. */
+  raycast(x0, z0, x1, z1, y, radius = 0, onFoot = false) {
     const dx = x1 - x0, dz = z1 - z0;
     let tBest = 1;
     this.query(Math.min(x0, x1) - radius, Math.min(z0, z1) - radius, Math.max(x0, x1) + radius, Math.max(z0, z1) + radius, (s) => {
       if (y < s.y0 || y > s.y1) return;
+      if (onFoot && s.data && s.data.vehicleOnly) return;
       let t;
       if (s.type === 'box') {
         // Slab test in local space (box inflated by radius)

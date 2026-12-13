@@ -9,6 +9,7 @@ import { wreckGeometry, CAR_SPECS } from './VehicleModels.js';
 import { makeSignTexture } from './Textures.js';
 import { RNG } from '../core/Random.js';
 import { buildInterior } from './Interiors.js';
+import { buildClimbSpots } from './ClimbSpots.js';
 
 const CHUNK_BLOCKS = 2;
 export const CHUNKS = Math.ceil(CITY.blocks / CHUNK_BLOCKS);
@@ -61,6 +62,7 @@ export class CityBuilder {
       if (k % 60 === 59) { progress(0.1 + 0.55 * (k / list.length)); await yieldFrame(); }
     }
     this.buildProps(); this.buildStreetLights(); this.buildPuddles(); this.buildBarricades(); this.buildGasStation();
+    this.climb = buildClimbSpots(this);
     progress(0.7); await yieldFrame();
     this.interiors = [];
     let k = 0;
@@ -80,6 +82,7 @@ export class CityBuilder {
     this.buildPuddles();
     this.buildBarricades();
     this.buildGasStation();
+    this.climb = buildClimbSpots(this);
     this.interiors = [];
     for (const b of this.city.buildings) if (b.enterable) this.interiors.push(buildInterior(this, b));
     this.finish();
@@ -469,24 +472,37 @@ export class CityBuilder {
           const [x, z] = P(t, rng.range(-1, 1));
           const yaw = (along ? 0 : Math.PI / 2) + rng.range(-0.5, 0.5);
           const type = rng.pick(types);
-          D.get('rust').add(wreckGeometry(type, true), mat4(x, 0, z, 0, yaw, k === 0 && bar.kind === 'collapse' ? 0.3 : 0), [0.45 + rng.next() * 0.3, 0.38, 0.32]);
+          const tilt = k === 0 && bar.kind === 'collapse' ? 0.3 : 0;
+          D.get('rust').add(wreckGeometry(type, true), mat4(x, 0, z, 0, yaw, tilt), [0.45 + rng.next() * 0.3, 0.38, 0.32]);
+          // Climbable on foot: collider up to the roof line
+          const spec = CAR_SPECS[type];
+          const roof = Math.max(...spec.profile.map((p) => p[1])) + 0.02 + (tilt ? 0.25 : 0);
+          this.physics.addBox(x, z, spec.width / 2, spec.length / 2, yaw, -1, roof, { type: 'wreck' });
         }
-        if (bar.kind === 'collapse') for (let k = 0; k < 6; k++) { const [x, z] = P(rng.range(-span, span), rng.range(-3, 3)); this.addProp(D, 'rubble', x, 0, z, rng.range(0, 6), k % 4, MAT_ALIAS, 1.6); }
+        if (bar.kind === 'collapse') for (let k = 0; k < 6; k++) {
+          const [x, z] = P(rng.range(-span, span), rng.range(-3, 3));
+          this.addProp(D, 'rubble', x, 0, z, rng.range(0, 6), k % 4, MAT_ALIAS, 1.6);
+          this.physics.addCircle(x, z, 0.9 * 1.6 * 0.8, -1, 0.6 * 1.6, { type: 'rubble' });
+        }
       } else {
         for (let k = -2; k <= 2; k++) {
           const [x, z] = P(k * 3.0 - gapSide * 0.8, 0);
           this.addProp(D, 'barrier', x, 0, z, along ? Math.PI / 2 : 0);
+          // Waist-high concrete: blocks walking, but you can vault it
+          this.physics.addBox(x, z, 1.5, 0.3, along ? Math.PI / 2 : 0, -1, 0.82, { type: 'barrier' });
         }
         const [sx, sz] = P(gapSide * -2, 2.2);
         this.addProp(D, 'sandbags', sx, 0, sz, along ? Math.PI / 2 : 0);
+        this.physics.addBox(sx, sz, 1.6, 0.3, along ? Math.PI / 2 : 0, -1, 0.9, { type: 'sandbags' });
         const [wx, wz] = P(0, -3);
         this.addProp(D, 'warningSign', wx, 0, wz, along ? -Math.PI / 2 : 0);
       }
       // Collider spanning the road except the gap
       const c0 = -CITY.road / 2, c1 = CITY.road / 2;
       const g0 = gapSide > 0 ? c0 : c0 + 1.3, g1 = gapSide > 0 ? c1 - 1.3 : c1;
-      if (along) this.physics.addRect(bar.x - 2.2, bar.z + g0, bar.x + 2.2, bar.z + g1, -1, 2.2, { type: 'barricade' });
-      else this.physics.addRect(bar.x + g0, bar.z - 2.2, bar.x + g1, bar.z + 2.2, -1, 2.2, { type: 'barricade' });
+      // Vehicles can't get through at all; people on foot meet the individual pieces above
+      if (along) this.physics.addRect(bar.x - 2.2, bar.z + g0, bar.x + 2.2, bar.z + g1, -1, 2.2, { type: 'barricade', vehicleOnly: true });
+      else this.physics.addRect(bar.x + g0, bar.z - 2.2, bar.x + g1, bar.z + 2.2, -1, 2.2, { type: 'barricade', vehicleOnly: true });
     }
   }
 

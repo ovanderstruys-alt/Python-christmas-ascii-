@@ -142,10 +142,12 @@ export class TouchControls {
     this.bRun = this.btn('', 'run', 'Run', this.footCol);
     this.bEnter = this.btn('', 'enter', 'Drive', this.footCol);
     this.bAct = this.btn('lg act', 'hand', 'Use', this.footCol);
+    this.bJump = this.btn('lg jump accent', 'jump', 'Jump', this.footCol);
     for (const b of this.footCol.children) b.classList.remove('tc');
     this.hold(this.bRun, () => { this.runHeld = true; }, () => { this.runHeld = false; });
     this.tap(this.bEnter, () => inp.trigger('enterExit'));
     this.tap(this.bAct, () => inp.trigger('interact'));
+    this.tap(this.bJump, () => inp.trigger('jump'));
     this.foot.appendChild(this.footCol);
     this.footSide = el('div', 'tc foot-side');
     this.bTorch = this.btn('sm', 'flashlight', 'Light', this.footSide);
@@ -326,6 +328,9 @@ export class TouchControls {
       this.bAct.classList.toggle('disabled', !pr);
       this.bTorch.classList.toggle('on', g.player.flashlightOn);
       this.bRun.classList.toggle('on', t.run);
+      const st = g.survival.stamina;
+      this.bJump.classList.toggle('disabled', st < 6 || g.player.climbing);
+      this.bJump.classList.toggle('hint', g.player.ctrl.ledgeHint !== null && g.player.ctrl.ledgeHint <= 1.95);
     }
   }
 }

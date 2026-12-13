@@ -83,7 +83,7 @@ export class Interaction {
       // (stop short of the object so its own collider does not block the ray)
       const stop = o.kind === 'pump' || o.kind === 'wreck' || o.kind === 'barrel' || o.kind === 'gate' ? 1.1 : 0.45;
       if (o.kind !== 'door' && d > stop + 0.1) {
-        const t = g.world.physics.raycast(p.x, p.z, o.x - dx / d * stop, o.z - dz / d * stop, p.y + 1.0, 0.02);
+        const t = g.world.physics.raycast(p.x, p.z, o.x - dx / d * stop, o.z - dz / d * stop, p.y + 1.0, 0.02, true);
         if (t < 0.98) return;
       }
       const score = d * (1.6 - facing * 0.6);
@@ -251,7 +251,7 @@ export class Interaction {
     g.world.markTaken(o);
     g.world.state.notesRead[o.noteId] = 1;
     g.ui.openNote(note);
-    g.discovery.reveal(note.reveals, true);
+    g.discovery.reveal(o.reveals || note.reveals, !o.reveals);
     this.sfx('paper');
   }
 

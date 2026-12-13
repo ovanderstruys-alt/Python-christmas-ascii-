@@ -5,7 +5,7 @@ import { clamp } from './math.js';
 const KEYMAP = {
   KeyE: 'interact', KeyF: 'enterExit', Tab: 'inventory', KeyI: 'inventory', KeyM: 'map',
   Escape: 'pause', KeyP: 'pause', KeyL: 'lights', KeyC: 'camera', KeyZ: 'indicatorLeft',
-  KeyX: 'indicatorRight', KeyV: 'hazards', KeyT: 'flashlight', KeyH: 'horn', KeyR: 'recover'
+  KeyX: 'indicatorRight', KeyV: 'hazards', KeyT: 'flashlight', KeyH: 'horn', KeyR: 'recover', Space: 'jump'
 };
 
 export class Input {
@@ -30,7 +30,7 @@ export class Input {
   _bind() {
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
-      if (e.code === 'Tab') e.preventDefault();
+      if (e.code === 'Tab' || e.code === 'Space') e.preventDefault(); // Space must not re-click a focused menu button
       if (!e.repeat) {
         const a = KEYMAP[e.code];
         if (a) this.trigger(a);
@@ -81,7 +81,7 @@ export class Input {
       this._padPrev[i] = p;
     };
     edge(0, 'interact'); edge(3, 'enterExit'); edge(9, 'pause'); edge(8, 'map'); edge(2, 'inventory');
-    edge(12, 'lights'); edge(13, 'camera'); edge(14, 'indicatorLeft'); edge(15, 'indicatorRight');
+    edge(1, 'jump'); edge(12, 'lights'); edge(13, 'camera'); edge(14, 'indicatorLeft'); edge(15, 'indicatorRight');
     const rx = dz(gp.axes[2] || 0), ry = dz(gp.axes[3] || 0);
     if (rx || ry) this.addLook(rx * 9, ry * 7);
     const lx = dz(gp.axes[0] || 0), ly = dz(gp.axes[1] || 0);

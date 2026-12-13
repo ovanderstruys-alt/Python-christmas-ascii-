@@ -44,7 +44,7 @@ export const MISSIONS = [
   },
   {
     id: 'cutters', title: 'Cut Loose',
-    text: 'The army chained the Northgate Bridge gate. Harlow Hardware had bolt cutters.',
+    text: 'The army chained the Northgate Bridge gate. Harlow Hardware had bolt cutters. They keep the good stock up in the storage loft.',
     target: (g) => poi(g, 'hardware'),
     progress: () => '',
     done: (g) => g.inventory.has('bolt_cutters') || g.trunk.has('bolt_cutters')

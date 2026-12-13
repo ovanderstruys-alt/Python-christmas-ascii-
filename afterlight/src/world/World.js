@@ -111,7 +111,9 @@ export class World {
       if (!groups.has(key)) groups.set(key, []);
       const c = new THREE.Color(car.color);
       groups.get(key).push({ x: car.x, y, z: car.z, rot: car.yaw, s: 1, color: c });
-      car.collider = this.physics.addBox(car.x, car.z, spec.width / 2, spec.length / 2, car.yaw, -1, y + 1.7, { type: 'wreck', car });
+      // Collider top = the roof, so the player can climb onto (and stand on) abandoned cars
+      const roof = Math.max(...spec.profile.map((p) => p[1])) + 0.08 - (car.flat ? 0.06 : 0);
+      car.collider = this.physics.addBox(car.x, car.z, spec.width / 2, spec.length / 2, car.yaw, -1, y + roof, { type: 'wreck', car });
       car.spec = spec;
     }
     this.wreckFields = [];
@@ -329,7 +331,9 @@ export class World {
       // A note replaces the first loose pickup in key locations
       const noteId = it.building.poi ? `note_${it.type}` : null;
       if (noteId && NOTES[noteId] && it.pickups.length) {
-        const p = it.pickups.shift();
+        // Prefer a spot within reach of the floor (not up on a loft)
+        const idx = Math.max(0, it.pickups.findIndex((q) => q.y - it.base < 1.4));
+        const p = it.pickups.splice(idx, 1)[0];
         add({ id: noteId, kind: 'note', noteId, x: p.x, y: p.y, z: p.z, radius: 1.6, interior: it, label: NOTES[noteId].title });
       }
       for (const p of it.pickups) { p.interior = it; add(p); }
@@ -342,7 +346,18 @@ export class World {
     this.cityBuilder.pumps.forEach((p, i) => add({ id: `pump${i}`, kind: 'pump', x: p.x, y: 1.1, z: p.z, radius: 2.4, label: 'Fuel pump (hand crank)' }));
     for (const b of this.rainBarrels) add(b);
     add(this.landscape.gate.interact);
+    for (const o of this.cityBuilder.climb?.interactables || []) add(o);
     for (const o of this.interactables) this._attachState(o);
+    this.buildWorldNotes();
+  }
+
+  /** Notes lying outside buildings (always loaded, unlike interior pickups). */
+  buildWorldNotes() {
+    for (const o of this.interactables) {
+      if (o.kind !== 'note' || !o.worldNote || o.taken || o.mesh) continue;
+      o.mesh = this._noteMesh(o);
+      this.scene.add(o.mesh);
+    }
   }
 
   _attachState(o) {
@@ -369,6 +384,7 @@ export class World {
       this._attachState(o);
     }
     if (this.state.gateOpen) this.landscape.openGate(true);
+    this.buildWorldNotes();
   }
 
   nearby(x, z, r, fn) {

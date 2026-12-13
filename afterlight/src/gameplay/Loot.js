@@ -17,13 +17,16 @@ export const LOOT_TABLES = {
   car: [T('water_bottle', 4), T('energy_bar', 4), T('chips', 3), T('painkillers', 3), T('batteries', 2), T('bandage', 3), T('duct_tape', 2), T('empty_bottle', 3), T('scrap_metal', 2)],
   trunk: [T('scrap_metal', 5, 1, 2), T('jerry_can', 2, 1, 1, { fuel: [0, 4] }), T('tyre_kit', 2), T('water_bottle', 3), T('duct_tape', 3), T('empty_bottle', 3)],
   mailbox: [T('batteries', 3), T('painkillers', 3), T('energy_bar', 3), T('purification_tablets', 2)],
-  military: [T('mre', 6, 1, 2), T('water_bottle', 5, 1, 2), T('medkit', 2), T('bandage', 4, 1, 2), T('batteries', 3)]
+  military: [T('mre', 6, 1, 2), T('water_bottle', 5, 1, 2), T('medkit', 2), T('bandage', 4, 1, 2), T('batteries', 3)],
+  // Scavenger caches hidden up high: the climb is worth it
+  cache: [T('mre', 5, 1, 2), T('water_bottle', 6, 1, 2), T('energy_bar', 4, 1, 2), T('medkit', 2), T('bandage', 4, 1, 2), T('repair_kit', 2), T('tyre_kit', 2),
+    T('batteries', 4, 1, 2), T('purification_tablets', 3, 2, 4), T('scrap_metal', 3, 1, 2), T('jerry_can', 2, 1, 1, { fuel: [3, 7] })]
 };
 
 // Average number of item rolls per container kind; some come up empty (already looted by others).
 const ROLLS = {
   fridge: [0, 2], cabinet: [0, 2], medicine: [1, 3], locker: [0, 2], crate: [1, 3], toolbox: [1, 3], desk: [0, 2],
-  counter: [0, 2], mailbox: [0, 1], cooler: [0, 2], glovebox: [0, 2], trunk: [0, 2], shelf: [1, 2], vending: [2, 4]
+  counter: [0, 2], mailbox: [0, 1], cooler: [0, 2], glovebox: [0, 2], trunk: [0, 2], shelf: [1, 2], vending: [2, 4], cache: [2, 3]
 };
 
 /**

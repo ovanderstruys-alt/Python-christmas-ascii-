@@ -177,7 +177,7 @@ export class Game {
     const bus = this.bus, ui = this.ui, A = this.audio;
     bus.on('toast', ({ text, kind }) => { ui.hud.toast(text, kind); if (kind === 'warn' || kind === 'bad') A.play('warn', { volume: 0.5 }); else A.play('toast'); });
     bus.on('sfx', (e) => A.play(e.name, e));
-    bus.on('footstep', (e) => A.play('footstep', { surface: e.surface, run: e.run, volume: this.inCar ? 0 : 1 }));
+    bus.on('footstep', (e) => A.play('footstep', { surface: e.surface, run: e.run, volume: this.inCar ? 0 : (e.volume ?? 1) }));
     bus.on('car:impact', (e) => this.onImpact(e));
     bus.on('car:propHit', (e) => { A.play('prop', { speed: e.speed }); if (e.speed > 6) this.cameraCtl.addShake(0.15); });
     bus.on('car:startFail', (e) => ui.hud.toast(e.reason === 'fuel' ? 'The starter turns but the engine won\'t catch. The tank is dry.' : 'The engine is too damaged to start. Repair it first.', 'warn'));
@@ -288,7 +288,7 @@ export class Game {
     this.car.occupied = false;
     this.player.seated = false;
     this.player.action = null;
-    this.player.teleport(s.player.x, s.player.z, s.player.yaw);
+    this.player.teleport(s.player.x, s.player.z, s.player.yaw, s.player.y ?? null);
     this.player.battery = s.player.battery ?? 100;
     this.player.flashlightOn = !!s.player.flashlight;
     this.survival.restore(s.survival);
@@ -475,7 +475,7 @@ export class Game {
     ];
     let spot = null;
     for (const p of cands) {
-      const t = P.raycast(c.x, c.z, p.x, p.z, c.y + 0.3, 0.32);
+      const t = P.raycast(c.x, c.z, p.x, p.z, c.y + 0.3, 0.32, true);
       if (t >= 0.999 && Math.abs(this.world.ground.height(p.x, p.z) - (c.y - 0.6)) < 1.6) { spot = p; break; }
     }
     if (!spot) {
@@ -602,7 +602,10 @@ export class Game {
       if (this.inCar) {
         this.stats.driven += Math.abs(this.car.physics.groundSpeed || this.car.speed) * dt;
       } else {
-        this.player.update(dt, { x: I.state.moveX, y: I.state.moveY }, I.state.run, this.cameraCtl.heading, this.survival.canSprint);
+        // Sub-stepped like the car so jumps and climbs behave the same at low frame rates
+        const jump = I.consume('jump'), move = { x: I.state.moveX, y: I.state.moveY };
+        const pn = Math.min(5, Math.ceil(dt / (1 / 50)));
+        for (let i = 0; i < pn; i++) this.player.update(dt / pn, move, I.state.run, this.cameraCtl.heading, this.survival.canSprint, jump && i === 0);
         this.stats.walked += this.player.speed * dt;
       }
       const dn = w.dayNight;

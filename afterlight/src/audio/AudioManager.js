@@ -223,6 +223,10 @@ export class AudioManager {
       case 'cricket': for (let i = 0; i < 3; i++) this._tone('sine', 4300 + Math.random() * 300, 4300, 0.03, 0.02 * v, this.amb, i * 0.06); break;
       case 'creak': this._tone('sawtooth', 70 + Math.random() * 40, 55, 1.2, 0.02 * v, this.amb, 0, 0.3); break;
       case 'footstep': this._footstep(o.surface, o.run, v); break;
+      case 'jump': this._burst('bandpass', 700, 0.14, 0.16 * v, this.sfx, 0, 1.2, 0.01); this._burst('highpass', 2500, 0.08, 0.05 * v, this.sfx, 0.02); break;
+      case 'land': this._burst('lowpass', 200, 0.16, 0.7 * v, this.sfx, 0, 1, 0.002); this._burst('bandpass', 1400, 0.08, 0.15 * v, this.sfx, 0.01, 1.5); break;
+      case 'climb': for (let i = 0; i < 2; i++) this._burst('bandpass', 1100 + i * 500, 0.1, 0.16 * v, this.sfx, i * 0.16, 1.4, 0.01); this._burst('lowpass', 300, 0.1, 0.3 * v, this.sfx, 0.3); break;
+      case 'bump': this._burst('lowpass', 350, 0.1, 0.4 * v, this.sfx, 0, 1); this._tone('sine', 160, 90, 0.12, 0.12 * v); break;
       default: break;
     }
   }

@@ -44,6 +44,7 @@ const P = {
   target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
   trunk: '<path d="M3 9h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 9l3-4h12l3 4M10 13h4"/>',
   recover: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5"/>',
+  jump: '<path d="M12 16V4M6.5 9.5L12 4l5.5 5.5"/><path d="M4 20.5h16"/><path d="M8.5 20.5l1-3h5l1 3" opacity=".6"/>',
   run: '<circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-4 4 1 3 4 3 1M11 15l1.5-5"/>',
   save: '<path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/>',
   load: '<path d="M4 15v5h16v-5M12 4v11M7 10l5 5 5-5"/>',

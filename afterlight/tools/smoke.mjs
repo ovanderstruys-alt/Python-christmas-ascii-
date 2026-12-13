@@ -50,6 +50,15 @@ async function run(name, ctxOpts) {
   check(await page.isVisible('.slot img'), 'inventory shows item icons');
   await page.click('.sheet .xbtn >> visible=true');
   await page.waitForTimeout(400);
+  // Jump: the touch button on the phone, Space on the desktop
+  const touchJump = !!ctxOpts.hasTouch;
+  if (touchJump) { await page.tap('.look-layer', { position: { x: 600, y: 120 } }); await page.waitForTimeout(400); }
+  const viaButton = touchJump && await page.isVisible('.tbtn.jump');
+  if (viaButton) await page.tap('.tbtn.jump'); else await page.keyboard.press('Space');
+  await page.waitForFunction(() => (window.__game.stats.jumps || 0) > 0, null, { timeout: 10000 }).catch(() => {});
+  check(await g(() => (window.__game.stats.jumps || 0) > 0), `jumped (${viaButton ? 'touch Jump button' : 'Space key'})`);
+  await page.waitForTimeout(1500);
+  check(await g(() => window.__game.player.ctrl.onGround), 'landed again');
   await g(() => window.__game.input.trigger('enterExit'));
   await page.waitForTimeout(2500);
   check(await g(() => window.__game.inCar && window.__game.car.physics.engine !== 'off'), 'entered the car and the engine cranks');
