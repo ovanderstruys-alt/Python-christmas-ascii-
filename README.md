@@ -4,6 +4,7 @@ A tiny camera app that tells you the colour of whatever you point it at.
 
 1. Open `index.html` in your phone's browser and allow the camera.
 2. Line the thing up inside the circle (use the slider or pinch to zoom).
+   With a photo, drag anywhere to move the circle, or tap to jump it to a spot.
 3. Press the button. The screen fills with that colour and shows its hex code,
    name, a short description, and RGB/HSL values in the bottom-left corner.
    The text is black, or white when the colour is dark.

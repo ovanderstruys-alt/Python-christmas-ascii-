@@ -21,8 +21,13 @@ button{font:inherit;color:inherit}
 
 /* camera screen */
 #cam{background:#111;overflow:hidden;touch-action:none}
-.src{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%}
-#ring{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.45);pointer-events:none}
+.src{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform-origin:50% 50%;pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+#ring{position:absolute;left:var(--x,50%);top:var(--y,50%);width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.45);pointer-events:none}
+#ring{transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+#ring.held{transform:scale(1.25)}
+#cam.photo{cursor:crosshair}
+#tip{padding:10px 16px;border-radius:22px;background:rgba(0,0,0,.55);font-size:15px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+#tip.gone{opacity:0}
 #ring::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
 #msg{position:absolute;left:24px;right:24px;top:calc(40% - 90px);text-align:center;font-size:17px;max-width:22em;margin:0 auto}
 .bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:18px;padding:40px 24px calc(28px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.55))}
@@ -35,25 +40,32 @@ button{font:inherit;color:inherit}
 #swap{position:absolute;top:calc(16px + env(safe-area-inset-top));right:16px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:rgba(0,0,0,.5);font-size:15px;cursor:pointer}
 
 /* result screen */
-#result{display:flex;align-items:flex-end;padding:24px calc(24px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));cursor:pointer;transition:background-color .25s}
+#result{z-index:2;display:flex;align-items:flex-end;padding:24px calc(24px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));cursor:pointer}
 #info{max-width:36em}
 #name{font-size:19px;font-weight:500}
-#hex{display:block;padding:0;margin:2px 0 0 -.04em;border:0;background:none;font-size:clamp(56px,17vw,128px);font-weight:700;line-height:1;letter-spacing:-.02em;cursor:copy}
+#hex{display:flex;padding:0 0 .06em;margin:2px 0 0 -.04em;border:0;background:none;overflow:hidden;font-size:clamp(56px,17vw,128px);font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;cursor:copy}
 #desc{margin-top:12px;font-size:17px}
 #nums{margin-top:4px;font-size:14px;opacity:.75;font-variant-numeric:tabular-nums}
 #hint{position:absolute;top:calc(20px + env(safe-area-inset-top));right:calc(24px + env(safe-area-inset-right));font-size:14px;opacity:.6}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* text entrance: hex letters rise out of a mask one by one, the rest fades up after */
+#hex span{display:inline-block;animation:rise .7s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--i) * 45ms + 280ms)}
+.in{animation:fade .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d)}
+@keyframes rise{from{transform:translateY(105%)}}
+@keyframes fade{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:1ms!important;animation-delay:0s!important}}
 </style>
 </head>
 <body>
 
 <section id="cam" class="screen">
   <video id="video" class="src" playsinline muted autoplay hidden></video>
-  <img id="photo" class="src" alt="" hidden>
+  <img id="photo" class="src" alt="" draggable="false" hidden>
   <div id="ring" hidden></div>
   <p id="msg">Starting camera…</p>
   <button id="swap" hidden>New photo</button>
   <div class="bar">
+    <p id="tip" hidden>Drag anywhere to move the picker</p>
     <label class="zoom" id="zoomRow" hidden>
       <input id="zoom" type="range" min="1" max="5" step="0.1" value="1" aria-label="Zoom">
       <span id="zoomVal">1.0×</span>
@@ -64,12 +76,12 @@ button{font:inherit;color:inherit}
 </section>
 
 <section id="result" class="screen" hidden>
-  <span id="hint">Tap to scan again</span>
+  <span id="hint" style="--d:.9s">Tap to scan again</span>
   <div id="info">
-    <p id="name"></p>
+    <p id="name" style="--d:.15s"></p>
     <button id="hex" title="Copy hex code"></button>
-    <p id="desc"></p>
-    <p id="nums"></p>
+    <p id="desc" style="--d:.6s"></p>
+    <p id="nums" style="--d:.7s"></p>
   </div>
 </section>
 
@@ -150,15 +162,27 @@ function describe(c, h) {
 const cv = document.createElement('canvas');
 cv.width = cv.height = 16;
 const cx = cv.getContext('2d', { willReadFrequently: true });
+const bar = document.querySelector('.bar'), tip = $('tip');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+let px = .5, py = .5;   // picker position, as a fraction of the screen
+let open = false;       // colour screen showing
 
 function sample() {
   const s = source;
   if (!s) return null;
   const w = s.videoWidth || s.naturalWidth, h = s.videoHeight || s.naturalHeight;
   if (!w || !h) return null;
-  const scale = Math.max(innerWidth / w, innerHeight / h) * cssZoom; // screen px per source px
-  const sz = Math.max(1, (RING * .6) / scale);                        // inner part of the ring
-  cx.drawImage(s, w / 2 - sz / 2, h / 2 - sz / 2, sz, sz, 0, 0, 16, 16);
+  const vw = cam.clientWidth, vh = cam.clientHeight;
+  const base = Math.max(vw / w, vh / h);            // object-fit: cover
+  const k = base * cssZoom;                         // screen px per source px
+  // screen point -> point before the zoom (which scales about the centre) -> source pixel
+  const qx = vw / 2 + (px * vw - vw / 2) / cssZoom, qy = vh / 2 + (py * vh - vh / 2) / cssZoom;
+  const sz = Math.min(w, h, Math.max(1, RING * .6 / k)); // inner part of the ring
+  const sx = Math.min(w - sz, Math.max(0, (qx - (vw - w * base) / 2) / base - sz / 2));
+  const sy = Math.min(h - sz, Math.max(0, (qy - (vh - h * base) / 2) / base - sz / 2));
+  cx.clearRect(0, 0, 16, 16);
+  cx.drawImage(s, sx, sy, sz, sz, 0, 0, 16, 16);
   const d = cx.getImageData(0, 0, 16, 16).data;
   let r = 0, g = 0, b = 0, n = 0;
   for (let i = 0; i < d.length; i += 4) {
@@ -171,10 +195,49 @@ function sample() {
 
 // the shutter button shows the colour under the ring, live
 setInterval(() => {
-  if (cam.hidden || !source) return;
+  if (open || !source) return;
   const c = sample();
   if (c) shoot.style.background = toHex(c);
-}, 150);
+}, 120);
+
+/* ---------- moving the picker (photo mode) ---------- */
+function setPicker(x, y, glide) {
+  const vw = cam.clientWidth, vh = cam.clientHeight, m = RING / 2 + 6;
+  const top = m + 40, bottom = bar.getBoundingClientRect().top + 40 - m; // stay clear of the controls
+  px = Math.min(1 - m / vw, Math.max(m / vw, x));
+  py = Math.min(bottom / vh, Math.max(top / vh, y));
+  ring.style.transition = glide && !still.matches ? 'left .25s cubic-bezier(.2,.8,.2,1),top .25s cubic-bezier(.2,.8,.2,1),transform .2s' : '';
+  ring.style.setProperty('--x', px * 100 + '%');
+  ring.style.setProperty('--y', py * 100 + '%');
+}
+
+let drag = null, tipTimer = 0;
+const hideTip = () => { tip.classList.add('gone'); clearTimeout(tipTimer); };
+const letGo = () => { drag = null; ring.classList.remove('held'); };
+
+// drag anywhere: the picker follows your finger's movement, so your finger never hides it.
+// a quick tap jumps it to that spot.
+cam.addEventListener('pointerdown', e => {
+  if (source !== photo || open || e.target.closest('.bar, #swap')) return;
+  if (drag) { letGo(); return; }                     // second finger: that's a pinch
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, px, py, moved: false };
+  ring.classList.add('held');
+});
+cam.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+  drag.moved = true;
+  hideTip();
+  setPicker(drag.px + dx / cam.clientWidth, drag.py + dy / cam.clientHeight);
+});
+cam.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.moved) { hideTip(); setPicker(e.clientX / cam.clientWidth, e.clientY / cam.clientHeight, true); }
+  letGo();
+});
+cam.addEventListener('pointercancel', letGo);
+addEventListener('resize', () => setPicker(px, py));
 
 /* ---------- zoom ---------- */
 function setZoom(v) {
@@ -188,7 +251,7 @@ zoomIn.addEventListener('input', () => setZoom(+zoomIn.value));
 
 let pinch0 = 0, zoom0 = 1;
 const gap = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-cam.addEventListener('touchstart', e => { if (e.touches.length === 2) { pinch0 = gap(e.touches); zoom0 = +zoomIn.value; } }, { passive: true });
+cam.addEventListener('touchstart', e => { if (e.touches.length === 2) { letGo(); pinch0 = gap(e.touches); zoom0 = +zoomIn.value; } }, { passive: true });
 cam.addEventListener('touchmove', e => {
   if (e.touches.length === 2 && pinch0) { e.preventDefault(); setZoom(zoom0 * gap(e.touches) / pinch0); }
 }, { passive: false });
@@ -202,6 +265,7 @@ function ready(el) {
   zoomRow.hidden = false;
   msg.hidden = true;
   setZoom(+zoomIn.value);
+  setPicker(.5, .5);
 }
 
 /* ---------- camera, with a photo fallback ---------- */
@@ -225,7 +289,7 @@ async function start() {
     }
     ready(video);
   } catch (e) {
-    msg.textContent = 'Camera isn’t available here. Press the button to take or choose a photo, then line the circle up with the colour.';
+    msg.textContent = 'Camera isn’t available here. Press the button to take or choose a photo, then drag the circle onto the colour.';
   }
 }
 
@@ -233,7 +297,16 @@ file.addEventListener('change', () => {
   const f = file.files[0];
   if (!f) return;
   if (photo.src) URL.revokeObjectURL(photo.src);
-  photo.onload = () => { ready(photo); swap.hidden = false; };
+  photo.onload = () => {
+    zoomIn.value = 1;
+    ready(photo);
+    cam.classList.add('photo');
+    swap.hidden = false;
+    tip.hidden = false;
+    tip.classList.remove('gone');
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(hideTip, 4000);
+  };
   photo.src = URL.createObjectURL(f);
   file.value = '';
 });
@@ -246,34 +319,60 @@ shoot.addEventListener('click', () => {
   if (c) show(c);
 });
 
+let current = '', fx = 0, fy = 0, fr = 0;
+const theme = document.querySelector('meta[name=theme-color]');
+const ease = { out: 'cubic-bezier(.65,0,.25,1)', in: 'cubic-bezier(.55,0,.75,.2)' };
+
+// re-run a CSS entrance animation
+const replay = el => { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); };
+
 function show(c) {
   const hex = toHex(c), [h, s, l] = hsl(c), L = lum(c);
   // black text unless white contrasts better (dark colours)
   const ink = (L + .05) / .05 >= 1.05 / (L + .05) ? '#000' : '#fff';
+  current = hex;
   result.style.backgroundColor = hex;
   result.style.color = ink;
-  $('hex').textContent = hex;
+  $('hex').setAttribute('aria-label', hex);
+  $('hex').innerHTML = [...hex].map((ch, i) => `<span style="--i:${i}">${ch}</span>`).join('');
   $('name').textContent = nearestName(c);
   $('desc').textContent = describe(c, h);
   $('nums').textContent = `RGB ${c.join(' ')}  ·  HSL ${h}° ${s}% ${l}%`;
-  document.querySelector('meta[name=theme-color]').content = hex;
-  cam.hidden = true;
+  ['name', 'desc', 'nums', 'hint'].forEach(id => replay($(id)));
+  theme.content = hex;
+
+  // the colour grows out of the picker until it fills the screen
+  const r = ring.getBoundingClientRect();
+  fx = r.left + r.width / 2; fy = r.top + r.height / 2;
+  fr = Math.hypot(Math.max(fx, innerWidth - fx), Math.max(fy, innerHeight - fy)) + 2;
+  open = true;
+  result.getAnimations?.().forEach(a => a.cancel()); // drop the last close animation
   result.hidden = false;
+  result.animate?.([
+    { clipPath: `circle(${RING / 2}px at ${fx}px ${fy}px)` },
+    { clipPath: `circle(${fr}px at ${fx}px ${fy}px)` }
+  ], { duration: still.matches ? 1 : 700, easing: ease.out });
 }
 
 $('hex').addEventListener('click', e => {
   e.stopPropagation();
   const name = $('name'), was = name.textContent;
-  navigator.clipboard?.writeText($('hex').textContent).then(() => {
+  navigator.clipboard?.writeText(current).then(() => {
     name.textContent = 'Copied';
     setTimeout(() => { name.textContent = was; }, 1200);
   }).catch(() => {});
 });
 
+// tap: the colour shrinks back into the picker
 result.addEventListener('click', () => {
-  result.hidden = true;
-  cam.hidden = false;
-  document.querySelector('meta[name=theme-color]').content = '#000000';
+  if (!open) return;
+  theme.content = '#000000';
+  const done = () => { result.hidden = true; open = false; };
+  if (!result.animate || still.matches) return done();
+  result.animate([
+    { clipPath: `circle(${fr}px at ${fx}px ${fy}px)` },
+    { clipPath: `circle(0px at ${fx}px ${fy}px)` }
+  ], { duration: 450, easing: ease.in, fill: 'forwards' }).onfinish = done;
 });
 
 start();
