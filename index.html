@@ -8,6 +8,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>Colour finder</title>
 <meta name="claude:search" content="A camera colour picker. Point the camera at any object, line it up in the centre circle and press the one shutter button; the whole screen fills with that colour and shows its hex code in the bottom corner, with its nearest colour name and a short description. Similar to a colour identifier or eyedropper app, with a zoom slider and pinch to zoom.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Colours">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
@@ -376,6 +381,11 @@ result.addEventListener('click', () => {
 });
 
 start();
+
+// offline support (only on https; refused quietly anywhere it isn't allowed)
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 }
 </script>
 </body>
