@@ -6,6 +6,7 @@ name: Build Android APK
 on:
   push:
     branches: [gh-pages]
+    paths-ignore: ['README.md']
   workflow_dispatch:
 
 permissions:
